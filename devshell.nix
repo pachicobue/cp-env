@@ -16,6 +16,7 @@ in {
   default = pkgs.mkShell {
     packages = [
       pkgs.python3Minimal
+      pkgs.just
       pkgs.boost
       llvm.clang-tools
       llvm.clang

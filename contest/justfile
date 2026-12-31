@@ -1,0 +1,135 @@
+set quiet
+
+# Example: just SRC=a.cpp TL=2000 VERBOSE=-v tbd
+export SRC := "main.cpp"
+base := file_stem(SRC)
+export SRC_GI := base + "_gi.cpp"
+export SRC_GO := base + "_go.cpp"
+export SRC_JUDGE := base + "_judge.cpp"
+export TL := "3000"
+export VERBOSE := ""
+
+prefix := "../build/" + base
+export DEBUG_EXE := prefix + "_debug.exe"
+export RELEASE_EXE := prefix + "_release.exe"
+export GI_EXE := prefix + "_gi.exe"
+export GO_EXE := prefix + "_go.exe"
+export JUDGE_EXE := prefix + "_judge.exe"
+export CASEDIR := prefix + "_case"
+export BUNDLED := prefix + "_bundled.cpp"
+
+[private]
+default:
+    @just --list --unsorted
+
+# Build (Debug)
+bd:
+    make bd
+
+# Build (Release)
+br:
+    make br
+
+# Run (Debug)
+rd: bd
+    "$DEBUG_EXE"
+
+# Run (Release)
+rr: br
+    "$RELEASE_EXE"
+
+_cases:
+    mkdir -p "$CASEDIR"
+
+_judge:
+    make judge
+
+_gi:
+    make gi
+
+_go:
+    make go
+
+# Batch Test (Debug)
+tbd: bd _cases
+    cpt t b -c "$DEBUG_EXE" -d "$CASEDIR" -t "$TL" ${VERBOSE:+"$VERBOSE"}
+
+# Batch Test (Release)
+tbr: br _cases
+    cpt t b -c "$RELEASE_EXE" -d "$CASEDIR" -t "$TL" ${VERBOSE:+"$VERBOSE"}
+
+# Special Test (Debug)
+tsd: bd _judge _cases
+    cpt t s -c "$DEBUG_EXE" -j "$JUDGE_EXE" -d "$CASEDIR" -t "$TL" ${VERBOSE:+"$VERBOSE"}
+
+# Special Test (Release)
+tsr: br _judge _cases
+    cpt t s -c "$RELEASE_EXE" -j "$JUDGE_EXE" -d "$CASEDIR" -t "$TL" ${VERBOSE:+"$VERBOSE"}
+
+# Reactive Test (Debug)
+trd: bd _judge _cases
+    cpt t r -c "$DEBUG_EXE" -j "$JUDGE_EXE" -d "$CASEDIR" -t "$TL" ${VERBOSE:+"$VERBOSE"}
+
+# Reactive Test (Release)
+trr: br _judge _cases
+    cpt t r -c "$RELEASE_EXE" -j "$JUDGE_EXE" -d "$CASEDIR" -t "$TL" ${VERBOSE:+"$VERBOSE"}
+
+# Batch Hack (WA)
+hbw: bd _gi _go _cases
+    cpt h b -c "$DEBUG_EXE" -i "$GI_EXE" -o "$GO_EXE" -d "$CASEDIR" -t "$TL" ${VERBOSE:+"$VERBOSE"}
+
+# Batch Hack (RE)
+hbr: bd _gi _cases
+    cpt h b -c "$DEBUG_EXE" -i "$GI_EXE" -d "$CASEDIR" -t "$TL" ${VERBOSE:+"$VERBOSE"}
+
+# Batch Hack (TLE)
+hbt: br _gi _cases
+    cpt h b -c "$RELEASE_EXE" -i "$GI_EXE" -d "$CASEDIR" -t "$TL" ${VERBOSE:+"$VERBOSE"}
+
+# Special Hack (WA)
+hsw: bd _judge _gi _cases
+    cpt h s -c "$DEBUG_EXE" -j "$JUDGE_EXE" -i "$GI_EXE" -d "$CASEDIR" -t "$TL" ${VERBOSE:+"$VERBOSE"}
+
+# Special Hack (RE)
+hsr: bd _judge _gi _cases
+    cpt h s -c "$DEBUG_EXE" -j "$JUDGE_EXE" -i "$GI_EXE" -d "$CASEDIR" -t "$TL" ${VERBOSE:+"$VERBOSE"}
+
+# Special Hack (TLE)
+hst: br _judge _gi _cases
+    cpt h s -c "$RELEASE_EXE" -j "$JUDGE_EXE" -i "$GI_EXE" -d "$CASEDIR" -t "$TL" ${VERBOSE:+"$VERBOSE"}
+
+# Reactive Hack (WA)
+hrw: bd _judge _gi _cases
+    cpt h r -c "$DEBUG_EXE" -j "$JUDGE_EXE" -i "$GI_EXE" -d "$CASEDIR" -t "$TL" ${VERBOSE:+"$VERBOSE"}
+
+# Reactive Hack (RE)
+hrr: bd _judge _gi _cases
+    cpt h r -c "$DEBUG_EXE" -j "$JUDGE_EXE" -i "$GI_EXE" -d "$CASEDIR" -t "$TL" ${VERBOSE:+"$VERBOSE"}
+
+# Reactive Hack (TLE)
+hrt: br _judge _gi _cases
+    cpt h r -c "$RELEASE_EXE" -j "$JUDGE_EXE" -i "$GI_EXE" -d "$CASEDIR" -t "$TL" ${VERBOSE:+"$VERBOSE"}
+
+# Bundle source for submission
+e:
+    make e
+
+# Open input testcase
+i index:
+    hx "$CASEDIR"/{{quote(index)}}.in
+
+# Open output testcase
+o index:
+    hx "$CASEDIR"/{{quote(index)}}.out
+
+# Clean generated testcases and logs
+ct:
+    rm -f "$CASEDIR"/*.txt "$CASEDIR"/Generated_*
+
+# Clean all testcases
+cta: ct
+    rm -f "$CASEDIR"/*.in "$CASEDIR"/*.out
+
+# Clean all testcases and build artifacts
+clean: cta
+    rm -f "$DEBUG_EXE" "$RELEASE_EXE" "$GI_EXE" "$GO_EXE" "$JUDGE_EXE" "$BUNDLED"
